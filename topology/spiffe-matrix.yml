@@ -1,0 +1,53 @@
+---
+trust_domain: ztna.lab
+spire_version: v1.16.0
+envoy_version: v1.40.2
+spire_server:
+  node: vps3-edge-b
+  bind_address: 10.200.0.3
+  bind_port: 8081
+  prometheus_listen: 127.0.0.1:9988
+  prometheus_metrics_path: /
+  ca_ttl: 24h
+  default_x509_svid_ttl: 1h
+  drill_x509_svid_ttl: 120s
+
+agents:
+  vps1-hub:
+    spiffe_id: spiffe://ztna.lab/spire/agent/vps1-hub
+    socket_path: /run/spire/sockets/agent.sock
+  vps2-edge-a:
+    spiffe_id: spiffe://ztna.lab/spire/agent/vps2-edge-a
+    socket_path: /run/spire/sockets/agent.sock
+  vps3-edge-b:
+    spiffe_id: spiffe://ztna.lab/spire/agent/vps3-edge-b
+    socket_path: /run/spire/sockets/agent.sock
+
+workloads:
+  vps1-hub:
+    spiffe_id: spiffe://ztna.lab/workload/vps1-hub
+    uid_name: envoy
+    allowed_peers:
+      - spiffe://ztna.lab/workload/vps2-edge-a
+      - spiffe://ztna.lab/workload/vps3-edge-b
+    rbac_allow:
+      - principal: spiffe://ztna.lab/workload/vps2-edge-a
+        methods:
+          - GET
+        path_prefix: /api/v1/
+      - principal: spiffe://ztna.lab/workload/vps3-edge-b
+        methods:
+          - GET
+        path_prefix: /api/v1/
+  vps2-edge-a:
+    spiffe_id: spiffe://ztna.lab/workload/vps2-edge-a
+    uid_name: envoy
+    allowed_peers:
+      - spiffe://ztna.lab/workload/vps1-hub
+      - spiffe://ztna.lab/workload/vps3-edge-b
+  vps3-edge-b:
+    spiffe_id: spiffe://ztna.lab/workload/vps3-edge-b
+    uid_name: envoy
+    allowed_peers:
+      - spiffe://ztna.lab/workload/vps1-hub
+      - spiffe://ztna.lab/workload/vps2-edge-a

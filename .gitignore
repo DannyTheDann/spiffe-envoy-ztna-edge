@@ -1,0 +1,7 @@
+*.log
+*.pid
+*.bak
+*.tmp
+*.db
+*.sqlite3
+evidence/*.tmp

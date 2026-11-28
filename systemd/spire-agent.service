@@ -1,0 +1,29 @@
+[Unit]
+Description=SPIRE Agent (ztna.lab)
+After=network-online.target wg-quick@wg-mgmt.service
+Wants=network-online.target wg-quick@wg-mgmt.service
+
+[Service]
+Type=simple
+User=spire-agent
+Group=spire-agent
+ExecStart=/usr/local/bin/spire-agent run -config /etc/spire/agent/agent.conf
+Restart=on-failure
+RestartSec=5s
+ProtectSystem=strict
+StateDirectory=spire/agent
+RuntimeDirectory=spire/sockets
+RuntimeDirectoryMode=0755
+ConfigurationDirectory=spire/agent
+ReadWritePaths=/var/lib/spire/agent /run/spire/sockets
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+MemoryHigh=64M
+MemoryMax=96M
+
+[Install]
+WantedBy=multi-user.target

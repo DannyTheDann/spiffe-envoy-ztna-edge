@@ -1,0 +1,28 @@
+[Unit]
+Description=Envoy ZTNA mTLS Edge Proxy
+After=network-online.target spire-agent.service
+Wants=spire-agent.service
+
+[Service]
+Type=simple
+User=envoy
+Group=envoy
+ExecStart=/usr/local/bin/envoy -c /etc/envoy/envoy.yaml --concurrency 1
+Restart=on-failure
+RestartSec=5s
+ProtectSystem=strict
+RuntimeDirectory=envoy
+LogsDirectory=envoy
+ConfigurationDirectory=envoy
+ReadWritePaths=/var/log/envoy /run/spire/sockets
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+MemoryHigh=96M
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

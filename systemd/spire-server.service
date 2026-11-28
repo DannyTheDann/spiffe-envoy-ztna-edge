@@ -1,0 +1,28 @@
+[Unit]
+Description=SPIRE Server (ztna.lab)
+After=network-online.target wg-quick@wg-mgmt.service
+Wants=network-online.target wg-quick@wg-mgmt.service
+
+[Service]
+Type=simple
+User=spire-server
+Group=spire-server
+ExecStart=/usr/local/bin/spire-server run -config /etc/spire/server/server.conf
+Restart=on-failure
+RestartSec=5s
+ProtectSystem=strict
+StateDirectory=spire/server
+RuntimeDirectory=spire/server
+ConfigurationDirectory=spire/server
+ReadWritePaths=/var/lib/spire/server /run/spire/server
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryHigh=96M
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

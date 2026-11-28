@@ -1,0 +1,34 @@
+table inet filter
+flush table inet filter
+
+table inet filter {
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    iifname "lo" accept
+    ct state invalid drop
+    ct state established,related accept
+
+    ip protocol icmp icmp type {
+      echo-request,
+      destination-unreachable,
+      time-exceeded,
+      parameter-problem
+    } accept
+
+    tcp dport 22 ct state new accept
+    udp dport { 51819, 51820, 51821, 51822 } accept
+
+    # Restrict SPIRE Server (8081) and Envoy ZTNA mTLS (8443) to WireGuard management/transit.
+    iifname "wg-mgmt" ip saddr 10.200.0.0/24 tcp dport { 8081, 8443, 9100 } ct state new accept
+    iifname { "wg-edge-a", "wg-edge-b", "wg-a-b" } tcp dport 8443 ct state new accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}

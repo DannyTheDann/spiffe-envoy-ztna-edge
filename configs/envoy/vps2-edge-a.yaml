@@ -1,0 +1,133 @@
+---
+admin:
+  address:
+    socket_address:
+      address: 127.0.0.1
+      port_value: 9901
+
+static_resources:
+  clusters:
+    - name: spire_agent
+      connect_timeout: 1s
+      type: STATIC
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": >-
+            type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: spire_agent
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    pipe:
+                      path: /run/spire/sockets/agent.sock
+
+    - name: local_backend
+      connect_timeout: 1s
+      type: STATIC
+      load_assignment:
+        cluster_name: local_backend
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: 127.0.0.1
+                      port_value: 8080
+
+  listeners:
+    - name: ztna_mtls_ingress
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8443
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": >-
+                type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              require_client_certificate: true
+              common_tls_context:
+                tls_certificate_sds_secret_configs:
+                  - name: spiffe://ztna.lab/workload/vps2-edge-a
+                    sds_config:
+                      resource_api_version: V3
+                      api_config_source:
+                        api_type: GRPC
+                        transport_api_version: V3
+                        grpc_services:
+                          - envoy_grpc:
+                              cluster_name: spire_agent
+                combined_validation_context:
+                  default_validation_context:
+                    match_typed_subject_alt_names:
+                      - san_type: URI
+                        matcher:
+                          exact: spiffe://ztna.lab/workload/vps1-hub
+                      - san_type: URI
+                        matcher:
+                          exact: spiffe://ztna.lab/workload/vps3-edge-b
+                  validation_context_sds_secret_config:
+                    name: spiffe://ztna.lab
+                    sds_config:
+                      resource_api_version: V3
+                      api_config_source:
+                        api_type: GRPC
+                        transport_api_version: V3
+                        grpc_services:
+                          - envoy_grpc:
+                              cluster_name: spire_agent
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": >-
+                  type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: ztna_ingress
+                forward_client_cert_details: SANITIZE_SET
+                set_current_client_cert_details:
+                  uri: true
+                route_config:
+                  name: ztna_routes
+                  virtual_hosts:
+                    - name: ztna_service
+                      domains:
+                        - "*"
+                      routes:
+                        - match:
+                            prefix: /
+                          route:
+                            cluster: local_backend
+                http_filters:
+                  - name: envoy.filters.http.rbac
+                    typed_config:
+                      "@type": >-
+                        type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+                      rules:
+                        action: ALLOW
+                        policies:
+                          allow-peer-health:
+                            permissions:
+                              - and_rules:
+                                  rules:
+                                    - header:
+                                        name: ":method"
+                                        string_match:
+                                          exact: GET
+                                    - url_path:
+                                        path:
+                                          prefix: /api/v1/
+                            principals:
+                              - authenticated:
+                                  principal_name:
+                                    exact: spiffe://ztna.lab/workload/vps1-hub
+                              - authenticated:
+                                  principal_name:
+                                    exact: spiffe://ztna.lab/workload/vps3-edge-b
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": >-
+                        type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

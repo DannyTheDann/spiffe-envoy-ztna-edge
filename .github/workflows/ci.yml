@@ -1,0 +1,100 @@
+---
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Install static linters and firewall validator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ca-certificates \
+            curl \
+            nftables \
+            python3 \
+            shellcheck \
+            shfmt \
+            yamllint
+
+      - name: Verify Unix LF line endings
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          exts = (".sh", ".conf", ".service", ".yml", ".yaml", ".nft")
+          bad = []
+          for root, _, files in os.walk("."):
+              if ".git" in root.split(os.sep):
+                  continue
+              for name in files:
+                  if name == "Justfile" or name.endswith(exts):
+                      path = os.path.join(root, name)
+                      with open(path, "rb") as fh:
+                          if b"\r\n" in fh.read():
+                              bad.append(path)
+          if bad:
+              print("CRLF detected:", bad, file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Run shellcheck, shfmt, yamllint, and Justfile checks
+        run: |
+          just --list
+          just --fmt --check --unstable
+          find . -path ./.git -prune -o -type f -name '*.sh' -print0 |
+            xargs -0 shellcheck -S warning
+          find . -path ./.git -prune -o -type f -name '*.sh' -print0 |
+            xargs -0 shfmt -d -i 2
+          find . -path ./.git -prune -o -type f \
+            \( -name '*.yml' -o -name '*.yaml' \) -print0 |
+            xargs -0 yamllint -d relaxed
+
+      - name: Validate Envoy v1.40.2 and nftables configurations
+        run: |
+          sudo bash scripts/install-envoy.sh --binaries-only
+          for cfg in configs/envoy/*.yaml; do
+            envoy --mode validate -c "$cfg"
+          done
+          sudo nft -c -f configs/nftables/ztna-edge.nft
+
+  ztna-drills:
+    runs-on: ubuntu-24.04
+    needs: static-checks
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Install SPIRE v1.16.0, Envoy v1.40.2, and runtime tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl nftables python3
+          sudo bash scripts/install-spire.sh --binaries-only
+          sudo bash scripts/install-envoy.sh --binaries-only
+
+      - name: Probe nf_tables kernel module
+        run: |
+          if ! sudo modprobe nf_tables 2>/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)" || true
+            if ! sudo modprobe nf_tables 2>/dev/null; then
+              echo "::notice::Kernel module nf_tables unavailable on runner"
+            fi
+          fi
+
+      - name: Run isolated SPIRE and Envoy ZTNA fault drills
+        run: sudo just drill

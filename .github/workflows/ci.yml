@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install just
-        uses: extractions/setup-just@v2
+        uses: extractions/setup-just@v4
 
       - name: Install static linters and firewall validator
         run: |
@@ -74,10 +74,10 @@ jobs:
     needs: static-checks
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install just
-        uses: extractions/setup-just@v2
+        uses: extractions/setup-just@v4
 
       - name: Install SPIRE v1.16.0, Envoy v1.40.2, and runtime tools
         run: |
@@ -97,4 +97,6 @@ jobs:
           fi
 
       - name: Run isolated SPIRE and Envoy ZTNA fault drills
-        run: sudo just drill
+        run: |
+          sudo ln -sf "$(command -v just)" /usr/local/bin/just
+          sudo just drill

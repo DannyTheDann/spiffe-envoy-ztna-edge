@@ -1,4 +1,8 @@
 ---
+node:
+  id: vps3-edge-b
+  cluster: ztna-edge
+
 admin:
   address:
     socket_address:

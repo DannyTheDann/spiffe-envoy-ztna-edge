@@ -204,6 +204,10 @@ write_envoy_server_conf() {
   local backend_port="$4"
 
   cat <<EOF >"$out"
+node:
+  id: drill-server
+  cluster: ztna-edge
+
 admin:
   address:
     socket_address:
@@ -336,6 +340,10 @@ write_envoy_client_conf() {
   local client_spiffe_id="$5"
 
   cat <<EOF >"$out"
+node:
+  id: drill-client-${admin_port}
+  cluster: ztna-edge
+
 admin:
   address:
     socket_address:

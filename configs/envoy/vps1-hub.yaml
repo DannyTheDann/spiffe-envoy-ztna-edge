@@ -1,4 +1,8 @@
 ---
+node:
+  id: vps1-hub
+  cluster: ztna-edge
+
 admin:
   address:
     socket_address:

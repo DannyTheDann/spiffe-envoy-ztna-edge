@@ -15,11 +15,11 @@ Zero-trust mTLS edge proxy using SPIRE `v1.16.0` (Workload API SDS + Unix ELF `s
 
 ## SPIFFE ID Authorization Matrix
 
-| Node | Agent SPIFFE ID | Workload SPIFFE ID | Pinned Client Peers | Allowed L7 RBAC |
+| Node | Node Alias (`-parentID`) | Workload SPIFFE ID | Pinned Client Peers | Allowed L7 RBAC |
 | :--- | :--- | :--- | :--- | :--- |
-| `vps1-hub` | `spiffe://ztna.lab/spire/agent/vps1-hub` | `spiffe://ztna.lab/workload/vps1-hub` | `vps2-edge-a`, `vps3-edge-b` | `GET /api/v1/*` |
-| `vps2-edge-a` | `spiffe://ztna.lab/spire/agent/vps2-edge-a` | `spiffe://ztna.lab/workload/vps2-edge-a` | `vps1-hub`, `vps3-edge-b` | `GET /api/v1/*` |
-| `vps3-edge-b` | `spiffe://ztna.lab/spire/agent/vps3-edge-b` | `spiffe://ztna.lab/workload/vps3-edge-b` | `vps1-hub`, `vps2-edge-a` | `GET /api/v1/*` |
+| `vps1-hub` | `spiffe://ztna.lab/node/vps1-hub` | `spiffe://ztna.lab/workload/vps1-hub` | `vps2-edge-a`, `vps3-edge-b` | `GET /api/v1/*` |
+| `vps2-edge-a` | `spiffe://ztna.lab/node/vps2-edge-a` | `spiffe://ztna.lab/workload/vps2-edge-a` | `vps1-hub`, `vps3-edge-b` | `GET /api/v1/*` |
+| `vps3-edge-b` | `spiffe://ztna.lab/node/vps3-edge-b` | `spiffe://ztna.lab/workload/vps3-edge-b` | `vps1-hub`, `vps2-edge-a` | `GET /api/v1/*` |
 
 ## mTLS and SDS Architecture
 

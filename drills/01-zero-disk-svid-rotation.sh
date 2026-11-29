@@ -30,7 +30,11 @@ for c in data.get("certificates", []):
     for chain in c.get("cert_chain", []):
         san = json.dumps(chain.get("subject_alt_names", []))
         if "vps1-hub" in san:
-            print(chain.get("valid_from", ""), chain.get("expiration_time", ""))
+            print(
+                chain.get("serial_number", ""),
+                chain.get("valid_from", ""),
+                chain.get("expiration_time", ""),
+            )
             sys.exit(0)
 '
 }
@@ -47,14 +51,14 @@ done
   echo "FAIL: initial SDS cert not loaded in Envoy /certs" >&2
   exit 1
 }
-echo "Initial SVID window: $initial_cert"
+echo "Initial SVID cert: $initial_cert"
 
 # Warm up initial mTLS handshake before continuous request loop.
 curl -fsS "http://127.0.0.1:18080/api/v1/health" >/dev/null
 
 rotated=0
 reqs=0
-for _ in $(seq 1 55); do
+for _ in $(seq 1 50); do
   if ! curl -fsS "http://127.0.0.1:18080/api/v1/health" >/dev/null; then
     echo "FAIL: mTLS request failed during SVID rotation loop" >&2
     exit 1
@@ -63,7 +67,7 @@ for _ in $(seq 1 55); do
 
   current_cert="$(get_hub_cert_expiry || true)"
   if [[ -n $current_cert && $current_cert != "$initial_cert" ]]; then
-    echo "Rotated SVID window: $current_cert (after ${reqs} requests)"
+    echo "Rotated SVID cert: $current_cert (after ${reqs} requests)"
     rotated=1
     break
   fi
@@ -71,7 +75,7 @@ for _ in $(seq 1 55); do
 done
 
 if [[ $rotated -ne 1 ]]; then
-  echo "FAIL: X.509-SVID did not rotate within 110s under 120s TTL" >&2
+  echo "FAIL: X.509-SVID did not rotate within 100s under 120s TTL" >&2
   exit 1
 fi
 

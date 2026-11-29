@@ -11,7 +11,7 @@ Running SPIRE `v1.16.0` and Envoy `v1.40.2` under `systemd` `ProtectSystem=stric
 ## Decision
 
 1. Pin SPIRE `v1.16.0` musl (`spire-1.16.0-linux-amd64-musl.tar.gz`) verified against `spire-1.16.0-linux-amd64-musl_sha256sum.txt` (`7bcf5e167151a1fc58293768462b44e155ba8784214582aefa6adf18c633d1d5`).
-2. Configure `spire-server` on `vps3-edge-b` (`10.200.0.3:8081`) with SQLite3, disk `KeyManager`, `default_x509_svid_ttl = "1h"` (`120s` in rotation drill), agent SPIFFE IDs under `spiffe://ztna.lab/spire/agent/...`, and Prometheus telemetry at `127.0.0.1:9988` (`metrics_path: '/'`).
+2. Configure `spire-server` on `vps3-edge-b` (`10.200.0.3:8081`) with SQLite3, disk `KeyManager`, `default_x509_svid_ttl = "1h"` (`120s` in rotation drill), non-reserved node alias SPIFFE IDs (`spiffe://ztna.lab/node/...`) mapping to `join_token` agents under `spiffe://ztna.lab/spire/agent/join_token/<token>`, and Prometheus telemetry at `127.0.0.1:9988` (`metrics_path: '/'`).
 3. Configure `spire-agent` on all nodes with `KeyManager "memory"` (zero agent or workload private keys written to disk) and `WorkloadAttestor "unix"` (`discover_workload_path = true`, `workload_size_limit = 209715200`).
 4. Configure `spire-agent.service` with `RuntimeDirectory=spire/sockets`, `RuntimeDirectoryMode=0755`, `CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, `AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, omitting `UMask=0077` and `ProtectProc=invisible`.
 5. Grant `envoy.service` `ReadWritePaths=/var/log/envoy /run/spire/sockets` so Envoy opens `/run/spire/sockets/agent.sock` under `ProtectSystem=strict`.

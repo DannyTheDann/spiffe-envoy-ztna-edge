@@ -22,11 +22,11 @@ ENVOY_SHA256="$(sha256sum "$ENVOY_BIN" | awk '{print $1}')"
 for node in vps1-hub vps2-edge-a vps3-edge-b; do
   echo "Join token for ${node}:"
   spire-server token generate -socketPath "$SERVER_SOCK" \
-    -spiffeID "spiffe://ztna.lab/spire/agent/${node}"
+    -spiffeID "spiffe://ztna.lab/node/${node}"
 
   spire-server entry create -socketPath "$SERVER_SOCK" \
     -spiffeID "spiffe://ztna.lab/workload/${node}" \
-    -parentID "spiffe://ztna.lab/spire/agent/${node}" \
+    -parentID "spiffe://ztna.lab/node/${node}" \
     -selector "unix:uid:${ENVOY_UID}" \
     -selector "unix:sha256:${ENVOY_SHA256}" || true
 done

@@ -36,9 +36,10 @@ if [[ -s $BACKEND_LOG ]]; then
   exit 1
 fi
 
-stats_out="$(curl -s "http://127.0.0.1:9901/stats/prometheus")"
-if ! grep -qE 'listener\.127\.0\.0\.1_18443\.ssl\.fail_verify_san [1-9]|ssl\.handshake_error [1-9]|ssl\.connection_error [1-9]' <<<"$stats_out"; then
+stats_out="$(curl -s "http://127.0.0.1:9901/stats")"
+if ! grep -qE 'listener\.127\.0\.0\.1_18443\.ssl\.(fail_verify_san|handshake_error|connection_error): [1-9]' <<<"$stats_out"; then
   echo "FAIL: expected TLS SAN verification failure counter on Envoy listener" >&2
+  grep -E 'ssl\.' <<<"$stats_out" >&2 || true
   exit 1
 fi
 

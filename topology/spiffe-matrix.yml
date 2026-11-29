@@ -14,13 +14,16 @@ spire_server:
 
 agents:
   vps1-hub:
-    spiffe_id: spiffe://ztna.lab/spire/agent/vps1-hub
+    node_alias: spiffe://ztna.lab/node/vps1-hub
+    attested_prefix: spiffe://ztna.lab/spire/agent/join_token/
     socket_path: /run/spire/sockets/agent.sock
   vps2-edge-a:
-    spiffe_id: spiffe://ztna.lab/spire/agent/vps2-edge-a
+    node_alias: spiffe://ztna.lab/node/vps2-edge-a
+    attested_prefix: spiffe://ztna.lab/spire/agent/join_token/
     socket_path: /run/spire/sockets/agent.sock
   vps3-edge-b:
-    spiffe_id: spiffe://ztna.lab/spire/agent/vps3-edge-b
+    node_alias: spiffe://ztna.lab/node/vps3-edge-b
+    attested_prefix: spiffe://ztna.lab/spire/agent/join_token/
     socket_path: /run/spire/sockets/agent.sock
 
 workloads:

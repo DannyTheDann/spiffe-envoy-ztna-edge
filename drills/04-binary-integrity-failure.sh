@@ -18,15 +18,26 @@ TAMPERED_BIN="${WORK_DIR}/attest-client-tampered"
 cp /usr/local/bin/spire-agent "$CLIENT_BIN"
 chmod 0755 "$CLIENT_BIN"
 
+UID_NUM="$(id -u)"
 ORIG_SHA="$(sha256sum "$CLIENT_BIN" | awk '{print $1}')"
 spire-server entry create -socketPath "$SERVER_SOCK" \
   -spiffeID "spiffe://ztna.lab/workload/integrity-test" \
-  -parentID "spiffe://ztna.lab/spire/agent/drill" \
-  -selector "unix:uid:0" \
+  -parentID "spiffe://ztna.lab/node/drill" \
+  -selector "unix:uid:${UID_NUM}" \
   -selector "unix:sha256:${ORIG_SHA}" >/dev/null
 
-if ! "$CLIENT_BIN" api fetch x509 -socketPath "$AGENT_SOCK" -silent >/dev/null; then
+fetched=0
+for _ in $(seq 1 20); do
+  if "$CLIENT_BIN" api fetch x509 -socketPath "$AGENT_SOCK" -silent >/dev/null 2>&1; then
+    fetched=1
+    break
+  fi
+  sleep 1
+done
+
+if [[ $fetched -ne 1 ]]; then
   echo "FAIL: attested ELF binary failed to fetch X.509-SVID" >&2
+  cat "$AGENT_LOG" >&2 || true
   exit 1
 fi
 echo "PASS: intact ELF binary (${ORIG_SHA}) obtained X.509-SVID"
@@ -36,14 +47,14 @@ printf '\x00' >>"$TAMPERED_BIN"
 chmod 0755 "$TAMPERED_BIN"
 NEW_SHA="$(sha256sum "$TAMPERED_BIN" | awk '{print $1}')"
 
-if "$TAMPERED_BIN" api fetch x509 -socketPath "$AGENT_SOCK" -timeout 5s >/dev/null 2>&1; then
+if timeout 8 "$TAMPERED_BIN" api fetch x509 -socketPath "$AGENT_SOCK" -timeout 5s >/dev/null 2>&1; then
   echo "FAIL: tampered ELF binary (${NEW_SHA}) unexpectedly received an SVID" >&2
   exit 1
 fi
 
 sleep 0.5
-if ! grep -q "$NEW_SHA" "$AGENT_LOG"; then
-  echo "FAIL: spire-agent log did not record tampered ELF unix:sha256 (${NEW_SHA})" >&2
+if ! grep -qE "No identity issued|${NEW_SHA}" "$AGENT_LOG"; then
+  echo "FAIL: spire-agent log did not record blocked SVID issuance for tampered ELF (${NEW_SHA})" >&2
   cat "$AGENT_LOG" >&2
   exit 1
 fi

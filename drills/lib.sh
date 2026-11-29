@@ -99,7 +99,7 @@ EOF
   spire-server healthcheck -socketPath "$SERVER_SOCK" >/dev/null
 
   token="$(spire-server token generate -socketPath "$SERVER_SOCK" \
-    -spiffeID "spiffe://ztna.lab/spire/agent/drill" | awk '/Token:/ {print $2}')"
+    -spiffeID "spiffe://ztna.lab/node/drill" | awk '/Token:/ {print $2}')"
 
   cat <<EOF >"${WORK_DIR}/agent.conf"
 agent {
@@ -145,13 +145,15 @@ EOF
 register_envoy_workload() {
   local spiffe_id="$1"
   local bin_path="${2:-/usr/local/bin/envoy}"
+  local uid_num
   local bin_sha
+  uid_num="$(id -u)"
   bin_sha="$(sha256sum "$bin_path" | awk '{print $1}')"
 
   spire-server entry create -socketPath "$SERVER_SOCK" \
     -spiffeID "$spiffe_id" \
-    -parentID "spiffe://ztna.lab/spire/agent/drill" \
-    -selector "unix:uid:0" \
+    -parentID "spiffe://ztna.lab/node/drill" \
+    -selector "unix:uid:${uid_num}" \
     -selector "unix:sha256:${bin_sha}" >/dev/null
 }
 
@@ -479,7 +481,7 @@ print_diagnostic_views() {
 
   echo "--- [View 2: Proxy / Cert Plane] ---"
   curl -s "http://127.0.0.1:${admin_port}/certs" || true
-  curl -s "http://127.0.0.1:${admin_port}/stats/prometheus" | grep -E 'ssl\.handshake|ssl\.fail|rbac' || true
+  curl -s "http://127.0.0.1:${admin_port}/stats" | grep -E 'ssl\.(handshake|fail|connection_error)|rbac' || true
 
   echo "--- [View 3: Hardening / Process] ---"
   if [[ -d /run/systemd/system ]] && command -v systemd-analyze >/dev/null 2>&1; then

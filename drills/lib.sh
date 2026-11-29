@@ -47,6 +47,9 @@ require_drill_deps() {
 start_spire_stack() {
   local svid_ttl="${1:-1h}"
   local token
+  local spire_server_bin
+  local bundle_path="${WORK_DIR}/bundle.pem"
+  spire_server_bin="$(command -v spire-server)"
 
   mkdir -p "${WORK_DIR}/server-data" "${WORK_DIR}/agent-data"
 
@@ -96,9 +99,10 @@ EOF
     fi
     sleep 0.5
   done
-  spire-server healthcheck -socketPath "$SERVER_SOCK" >/dev/null
+  "$spire_server_bin" healthcheck -socketPath "$SERVER_SOCK" >/dev/null
+  "$spire_server_bin" bundle show -socketPath "$SERVER_SOCK" -format pem >"$bundle_path"
 
-  token="$(spire-server token generate -socketPath "$SERVER_SOCK" \
+  token="$("$spire_server_bin" token generate -socketPath "$SERVER_SOCK" \
     -spiffeID "spiffe://ztna.lab/node/drill" | awk '/Token:/ {print $2}')"
 
   cat <<EOF >"${WORK_DIR}/agent.conf"
@@ -109,6 +113,7 @@ agent {
   server_port = "8081"
   socket_path = "${AGENT_SOCK}"
   trust_domain = "ztna.lab"
+  trust_bundle_path = "${bundle_path}"
 }
 
 plugins {

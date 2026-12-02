@@ -62,3 +62,9 @@ just clean         # Remove transient .log, .pid, .bak, .tmp, and .sqlite3 files
 - `drills/`: 4 isolated SPIRE/Envoy drills (`lib.sh` + `01`..`04`)
 - `systemd/`: `spire-server.service`, `spire-agent.service`, `envoy.service`
 - `docs/`: ADRs and ZTNA operations runbook
+
+
+What Broke During Bring-Up
+SPIRE trust bundle bootstrap: The agent drill failed to attest in CI until the SPIRE trust bundle path was explicitly exported during bootstrap.
+
+Safety choice: Used SPIRE short-lived X.509 SVIDs over Envoy SDS so mTLS certificates rotate automatically with zero static certs on disk.
